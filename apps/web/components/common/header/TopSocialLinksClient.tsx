@@ -49,7 +49,14 @@ const TopSocialLinksClient = () => {
   useEffect(() => {
     const fetchSocialLinks = async () => {
       try {
-        const apiUrl = process.env.NEXT_PUBLIC_API_URL || "";
+        const apiUrl = process.env.NEXT_PUBLIC_API_URL;
+
+        // Don't attempt to fetch if API URL is not configured
+        if (!apiUrl) {
+          setLoading(false);
+          return;
+        }
+
         const endpoint = apiUrl.endsWith("/")
           ? `${apiUrl}api/social-media`
           : `${apiUrl}/api/social-media`;
@@ -60,6 +67,7 @@ const TopSocialLinksClient = () => {
           setSocialLinks(data || []);
         }
       } catch (error) {
+        // Silently fail - component will not render if there are no links
       } finally {
         setLoading(false);
       }

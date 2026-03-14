@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import "./sellerModel.js";
 
 const productSchema = new mongoose.Schema(
   {

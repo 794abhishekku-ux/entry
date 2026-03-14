@@ -4,7 +4,12 @@ import {
   User as FirebaseUser,
   AuthError,
 } from "firebase/auth";
-import { auth, googleProvider, githubProvider } from "./firebase";
+import {
+  auth,
+  googleProvider,
+  githubProvider,
+  isFirebaseConfigured,
+} from "./firebase";
 import { toast } from "sonner";
 
 export interface OAuthUserData {
@@ -33,9 +38,27 @@ export interface BackendUserData {
 
 class OAuthService {
   /**
+   * Check if OAuth is available
+   */
+  private isOAuthAvailable(): boolean {
+    if (!isFirebaseConfigured()) {
+      toast.error("OAuth not configured", {
+        description: "Social sign-in is not available at the moment",
+        className: "bg-yellow-50 text-yellow-800 border-yellow-200",
+      });
+      return false;
+    }
+    return true;
+  }
+
+  /**
    * Sign in with Google OAuth
    */
   async signInWithGoogle(): Promise<OAuthUserData | null> {
+    if (!this.isOAuthAvailable() || !auth || !googleProvider) {
+      return null;
+    }
+
     try {
       const result = await signInWithPopup(auth, googleProvider);
       const user = result.user;
@@ -51,6 +74,10 @@ class OAuthService {
    * Sign in with GitHub OAuth
    */
   async signInWithGitHub(): Promise<OAuthUserData | null> {
+    if (!this.isOAuthAvailable() || !auth || !githubProvider) {
+      return null;
+    }
+
     try {
       const result = await signInWithPopup(auth, githubProvider);
       const user = result.user;
@@ -66,6 +93,10 @@ class OAuthService {
    * Sign out from Firebase
    */
   async signOut(): Promise<boolean> {
+    if (!auth) {
+      return true; // If auth is not configured, consider it a successful sign out
+    }
+
     try {
       await firebaseSignOut(auth);
       return true;
@@ -84,7 +115,7 @@ class OAuthService {
    */
   private extractUserData(
     user: FirebaseUser,
-    expectedProviderId: string
+    expectedProviderId: string,
   ): OAuthUserData {
     return {
       uid: user.uid,
@@ -176,6 +207,9 @@ class OAuthService {
    * Get current Firebase user
    */
   getCurrentUser(): FirebaseUser | null {
+    if (!auth) {
+      return null;
+    }
     return auth.currentUser;
   }
 
@@ -189,7 +223,7 @@ class OAuthService {
     return user.providerData.some(
       (provider) =>
         provider.providerId === "google.com" ||
-        provider.providerId === "github.com"
+        provider.providerId === "github.com",
     );
   }
 
@@ -203,7 +237,7 @@ class OAuthService {
     const oauthProvider = user.providerData.find(
       (provider) =>
         provider.providerId === "google.com" ||
-        provider.providerId === "github.com"
+        provider.providerId === "github.com",
     );
 
     return oauthProvider ? oauthProvider.providerId.split(".")[0] : null;

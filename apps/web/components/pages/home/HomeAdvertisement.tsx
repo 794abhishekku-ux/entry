@@ -28,13 +28,23 @@ const HomeAdvertisement = ({ bannerIds, images }: HomeAdvertisementProps) => {
   useEffect(() => {
     const fetchBanners = async () => {
       try {
+        const apiUrl = process.env.NEXT_PUBLIC_API_URL;
+
+        // Don't attempt to fetch if API URL is not configured
+        if (!apiUrl) {
+          setIsLoading(false);
+          return;
+        }
+
         // If specific banner IDs are provided, fetch those
         if (bannerIds && bannerIds.length > 0) {
           const response = await fetch(
-            `${process.env.NEXT_PUBLIC_API_URL}/banners?ids=${bannerIds.join(",")}`,
+            `${apiUrl}/banners?ids=${bannerIds.join(",")}`,
           );
-          const data = await response.json();
-          setBanners(data);
+          if (response.ok) {
+            const data = await response.json();
+            setBanners(data);
+          }
         }
         // If direct images are provided, use them
         else if (images && images.length > 0) {
@@ -48,15 +58,19 @@ const HomeAdvertisement = ({ bannerIds, images }: HomeAdvertisementProps) => {
         }
         // Otherwise fetch all active advertisement banners from ads-banners API
         else {
-          const response = await fetch(
-            `${process.env.NEXT_PUBLIC_API_URL}/api/ads-banners`,
-          );
+          const endpoint = apiUrl.endsWith("/")
+            ? `${apiUrl}api/ads-banners`
+            : `${apiUrl}/api/ads-banners`;
 
-          const data = await response.json();
-          setBanners(data?.adsBanners || []);
+          const response = await fetch(endpoint);
+
+          if (response.ok) {
+            const data = await response.json();
+            setBanners(data?.adsBanners || []);
+          }
         }
       } catch (error) {
-        console.error("Failed to fetch advertisement banners:", error);
+        // Silently fail - component will not render if there are no banners
       } finally {
         setIsLoading(false);
       }

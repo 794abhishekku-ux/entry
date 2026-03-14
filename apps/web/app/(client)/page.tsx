@@ -122,7 +122,6 @@ export default async function Home() {
       <JsonLd data={generateOrganizationSchema()} />
       <JsonLd data={generateWebsiteSchema()} />
       <Container className="min-h-screen flex flex-col md:flex-row gap-3">
-        {baseConfig.sidebar && <CategoriesSidebar />}
         <div className="flex-1 min-w-0">
           {baseConfig.banner && <Banner />}
 
